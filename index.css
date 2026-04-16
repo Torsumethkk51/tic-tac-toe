@@ -1,0 +1,21 @@
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+main {
+  height: 100vh;
+  background-color: rgb(6, 15, 46);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+}
+
+#winner {
+  font-size: 3rem;
+  font-family: "Kanit";
+  color: white;
+  margin-bottom: 1rem;
+}
