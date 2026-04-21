@@ -14,8 +14,8 @@ const boardDOM = document.getElementById("board");
 
 const tiles = [];
 
-const tileWidth = config.boardWidth / 3;
-const tileHeight = config.boardHeight / 3;
+const tileWidth = config.boardWidth / config.nBoard;
+const tileHeight = config.boardHeight / config.nBoard;
 const tilePadding = 30;
 
 let players = {
@@ -124,6 +124,20 @@ function checkWinner(board) {
   if (checkAllSame(mainAxis)) winner = mainAxis[0];
   if (checkAllSame(subAxis)) winner = subAxis[0];
 
+  let avaliable = [];
+
+  for (let row = 0; row < config.nBoard; row++) {
+    for (let col = 0; col < config.nBoard; col++) {
+      if (board[row][col] == "") {
+        avaliable.push({row: row, col: col});
+      }
+    }
+  }
+
+  if (!winner && avaliable.length == 0) {
+    return "tie";
+  }
+
   return winner;
 }
 
@@ -133,6 +147,53 @@ function winnerAnnouce() {
   winnerDOM.textContent = `Winner: ${winner}`;
 }
 
+let scores = {
+  "x": 1,
+  "o": -1,
+  "tie": 0
+}
+
+function minimax(isMinimizer, depth, alpha, beta, depthLimit) {
+  let winner = checkWinner(board);
+  if (winner || depth == depthLimit) {
+    return scores[winner] || 0;
+  }
+
+  if (isMinimizer) {
+    let bestScore = Infinity;
+    for (let row = 0; row < config.nBoard; row++) {
+      for (let col = 0; col < config.nBoard; col++) {
+        if (board[row][col] == "") {
+          board[row][col] = players.bot;
+          let score = minimax(!isMinimizer, depth+1, alpha, beta, depthLimit);
+          board[row][col] = "";
+          bestScore = Math.min(score, bestScore);
+          beta = Math.min(beta, bestScore);
+
+          if (beta <= alpha) break;
+        }
+      }
+    }
+    return bestScore;
+  } else {
+    let bestScore = -Infinity;
+    for (let row = 0; row < config.nBoard; row++) {
+      for (let col = 0; col < config.nBoard; col++) {
+        if (board[row][col] == "") {
+          board[row][col] = players.player;
+          let score = minimax(!isMinimizer, depth+1, alpha, beta, depthLimit);
+          board[row][col] = "";
+          bestScore = Math.max(score, bestScore);
+          alpha = Math.max(alpha, bestScore);
+
+          if (beta <= alpha) break;
+        }
+      }
+    }
+    return bestScore;
+  }
+}
+
 function botPlay() {
   // if first player random not done yet
   if (!currentPlayer) return;
@@ -140,30 +201,41 @@ function botPlay() {
   // can't play if game is ended
   if (winner) return;
 
-  const avaliable = [];
+  let bestScore = Infinity;
+  let bestMove;
 
   for (let row = 0; row < config.nBoard; row++) {
     for (let col = 0; col < config.nBoard; col++) {
       if (board[row][col] == "") {
-        avaliable.push({ row: row, col: col });
+        board[row][col] = players.bot;
+        let score = minimax(false, 0, -Infinity, bestScore, 6);
+        board[row][col] = "";
+        if (score < bestScore) {
+          bestScore = score;
+          bestMove = {
+            row: row,
+            col: col
+          };
+        }
       }
     }
   }
 
-  if (avaliable.length > 0) {
-    const spot = avaliable[Math.floor(Math.random() * avaliable.length)];
-    placePiece(spot.row, spot.col, players.bot);
+  console.log(bestMove);
+  placePiece(bestMove.row, bestMove.col, players.bot);
 
-    winner = checkWinner(board);
-    if (winner) {
-      winnerAnnouce();
-    }
+  winner = checkWinner(board);
+  if (winner) {
+    winnerAnnouce();
   }
-} 
+}
 
 function playerClick(row, col) {
   // if first player random not done yet
   if (!currentPlayer) return;
+
+  // can't click if not user turn
+  if (currentPlayer != players.player) return;
 
   // can't click if game is ended
   if (winner) return;
@@ -183,7 +255,7 @@ function playerClick(row, col) {
   if (currentPlayer == players.player) {
     currentPlayer = players.bot;
     botPlay();
-    currentPlayer = players.player
+    currentPlayer = players.player;
   }
 }
 
@@ -215,10 +287,13 @@ boardDOM.style.display = "grid";
 boardDOM.style.gridTemplateColumns = `repeat(${config.nBoard}, 1fr)`;
 boardDOM.style.position = "relative";
 
-drawLine(boardDOM, "vertical", tileWidth);
-drawLine(boardDOM, "vertical", tileWidth * 2);
-drawLine(boardDOM, "horizontal", tileHeight);
-drawLine(boardDOM, "horizontal", tileHeight * 2);
+for (let line = 1; line <= config.nBoard; line++) {
+  drawLine(boardDOM, "vertical", tileWidth * line);
+} 
+
+for (let line = 1; line <= config.nBoard; line++) {
+  drawLine(boardDOM, "horizontal", tileHeight * line);
+}
 
 createTiles(boardDOM);
 
